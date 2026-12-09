@@ -123,6 +123,8 @@ def test_get_me_and_logout_behavior():
         (400, {"non_field_errors": ["Cannot join."]}, False, "Cannot join."),
         (400, {"username": ["Already exists."], "email": "Invalid email."}, False, "username: Already exists."),
         (400, ["Generic list error."], False, "Generic list error."),
+        (400, {"other": 42}, False, "Request failed (HTTP 400)."),
+        (400, 123, False, "Request failed (HTTP 400)."),
         (403, None, True, "Request failed (HTTP 403)."),
         (500, {"traceback": "SECRET SQL QUERY"}, False, "Internal server error."),
         (502, None, True, "Internal server error."),
