@@ -307,3 +307,175 @@ class MatchSlot:
 
     def __str__(self) -> str:
         return f"{self.day.isoformat()} {self.hour:02d}:00"
+
+
+
+def _require_mapping(data: Any, entity: str) -> dict[str, Any]:
+    validate(entity, data, instance_of=dict)
+    return data
+
+
+def _require_key(data: dict[str, Any], key: str, entity: str) -> Any:
+    validate(f"{entity}.{key}", key in data, equals=True)
+    return data[key]
+
+
+def _require_bool(value: Any, name: str) -> bool:
+    validate(name, value, instance_of=bool)
+    return value
+
+
+@dataclass(frozen=True)
+class Pitch:
+    id: EntityId
+    name: EntityName
+    team_size: TeamSize
+    price_per_player: PricePerPlayer
+    available: bool
+
+    def __post_init__(self) -> None:
+        validate_dataclass(self)
+
+    @property
+    def max_players(self) -> int:
+        return self.team_size.max_players
+
+    @staticmethod
+    def from_api(data: Any) -> "Pitch":
+        mapping = _require_mapping(data, "Pitch")
+        team_size = TeamSize(_require_key(mapping, "team_size", "Pitch"))
+        if "max_players" in mapping:
+            validate("Pitch.max_players", mapping["max_players"], equals=team_size.max_players)
+        return Pitch(
+            id=EntityId(_require_key(mapping, "id", "Pitch")),
+            name=EntityName(_require_key(mapping, "name", "Pitch")),
+            team_size=team_size,
+            price_per_player=PricePerPlayer.create(_require_key(mapping, "price_per_player", "Pitch")),
+            available=_require_bool(_require_key(mapping, "available", "Pitch"), "Pitch.available"),
+        )
+
+
+@dataclass(frozen=True)
+class PlayerProfile:
+    id: EntityId
+    username: Username
+    name: EntityName
+    active: bool
+
+    def __post_init__(self) -> None:
+        validate_dataclass(self)
+
+    @staticmethod
+    def from_api(data: Any) -> "PlayerProfile":
+        mapping = _require_mapping(data, "PlayerProfile")
+        return PlayerProfile(
+            id=EntityId(_require_key(mapping, "id", "PlayerProfile")),
+            username=Username(_require_key(mapping, "username", "PlayerProfile")),
+            name=EntityName(_require_key(mapping, "name", "PlayerProfile")),
+            active=_require_bool(_require_key(mapping, "active", "PlayerProfile"), "PlayerProfile.active"),
+        )
+
+
+@dataclass(frozen=True)
+class UserInfo:
+    id: EntityId
+    username: Username
+    email: Optional[Email]
+    is_staff: bool
+    player: Optional[PlayerProfile] = None
+
+    def __post_init__(self) -> None:
+        validate_dataclass(self)
+
+    @staticmethod
+    def from_api(data: Any) -> "UserInfo":
+        mapping = _require_mapping(data, "UserInfo")
+        raw_email = mapping.get("email")
+        email = Email(raw_email) if isinstance(raw_email, str) and raw_email != "" else None
+        raw_player = mapping.get("player")
+        player = PlayerProfile.from_api(raw_player) if raw_player is not None else None
+        return UserInfo(
+            id=EntityId(_require_key(mapping, "id", "UserInfo")),
+            username=Username(_require_key(mapping, "username", "UserInfo")),
+            email=email,
+            is_staff=_require_bool(_require_key(mapping, "is_staff", "UserInfo"), "UserInfo.is_staff"),
+            player=player,
+        )
+
+
+@dataclass(frozen=True)
+class RegistrationInfo:
+    id: EntityId
+    match_id: EntityId
+    player_id: EntityId
+    player_name: EntityName
+
+    def __post_init__(self) -> None:
+        validate_dataclass(self)
+
+    @staticmethod
+    def from_api(data: Any) -> "RegistrationInfo":
+        mapping = _require_mapping(data, "RegistrationInfo")
+        return RegistrationInfo(
+            id=EntityId(_require_key(mapping, "id", "RegistrationInfo")),
+            match_id=EntityId(_require_key(mapping, "match", "RegistrationInfo")),
+            player_id=EntityId(_require_key(mapping, "player", "RegistrationInfo")),
+            player_name=EntityName(_require_key(mapping, "player_name", "RegistrationInfo")),
+        )
+
+
+@dataclass(frozen=True)
+class Match:
+    id: EntityId
+    pitch_id: EntityId
+    organizer_id: EntityId
+    organizer_username: Username
+    slot: MatchSlot
+    price_per_player: PricePerPlayer
+    is_full: bool
+    registrations: tuple[RegistrationInfo, ...] = ()
+
+    def __post_init__(self) -> None:
+        validate_dataclass(self)
+
+    @property
+    def status_label(self) -> str:
+        return "CONFERMATO" if self.is_full else "IN ATTESA"
+
+    @property
+    def registered_count(self) -> int:
+        return len(self.registrations)
+
+    @staticmethod
+    def from_api(data: Any) -> "Match":
+        mapping = _require_mapping(data, "Match")
+        raw_regs = _require_key(mapping, "registrations", "Match")
+        validate("Match.registrations", raw_regs, instance_of=list)
+        regs = tuple(RegistrationInfo.from_api(item) for item in raw_regs)
+        return Match(
+            id=EntityId(_require_key(mapping, "id", "Match")),
+            pitch_id=EntityId(_require_key(mapping, "pitch", "Match")),
+            organizer_id=EntityId(_require_key(mapping, "organizer", "Match")),
+            organizer_username=Username(_require_key(mapping, "organizer_username", "Match")),
+            slot=MatchSlot.from_iso(_require_key(mapping, "scheduled_at", "Match")),
+            price_per_player=PricePerPlayer.create(_require_key(mapping, "price_per_player", "Match")),
+            is_full=_require_bool(_require_key(mapping, "is_full", "Match"), "Match.is_full"),
+            registrations=regs,
+        )
+
+
+@dataclass(frozen=True)
+class AuthSession:
+    token: AuthToken
+    user: UserInfo
+
+    def __post_init__(self) -> None:
+        validate_dataclass(self)
+
+    @staticmethod
+    def from_api(data: Any) -> "AuthSession":
+        mapping = _require_mapping(data, "AuthSession")
+        return AuthSession(
+            token=AuthToken(_require_key(mapping, "token", "AuthSession")),
+            user=UserInfo.from_api(_require_key(mapping, "user", "AuthSession")),
+        )
