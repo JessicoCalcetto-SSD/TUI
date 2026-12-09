@@ -1,0 +1,4 @@
+import typeguard
+from typeguard import CollectionCheckStrategy
+
+typeguard.config.collection_check_strategy = CollectionCheckStrategy.ALL_ITEMS

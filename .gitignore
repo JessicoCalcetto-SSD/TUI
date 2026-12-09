@@ -1,0 +1,16 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+.env
+.DS_Store
+SPECIFICHE_PROGETTO.md
+DIVISIONE_LAVORO.md
+TASK_PROGETTO.md
+TASK_TUI.md
