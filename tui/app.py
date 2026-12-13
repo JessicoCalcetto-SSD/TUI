@@ -382,10 +382,9 @@ class App:
             .with_entry(Entry.create("3", "Elimina campo", on_selected=self.__staff_delete_pitch))
             .with_entry(Entry.create("4", "Lista giocatori", on_selected=self.__staff_show_players))
             .with_entry(Entry.create("5", "Attiva/Disattiva giocatore", on_selected=self.__staff_toggle_player))
-            .with_entry(Entry.create("6", "Elimina giocatore", on_selected=self.__staff_delete_player))
-            .with_entry(Entry.create("7", "Annulla qualsiasi partita", on_selected=self.__staff_cancel_any_match))
+            .with_entry(Entry.create("6", "Annulla qualsiasi partita", on_selected=self.__staff_cancel_any_match))
             .with_entry(
-                Entry.create("8", "Rimuovi qualsiasi iscrizione", on_selected=self.__staff_remove_any_registration)
+                Entry.create("7", "Rimuovi qualsiasi iscrizione", on_selected=self.__staff_remove_any_registration)
             )
             .with_entry(Entry.create("0", "Torna al menu principale", is_exit=True))
             .build()
@@ -485,25 +484,6 @@ class App:
         if ok:
             status = "Attivo" if updated.active else "Disattivato"
             print(f"Giocatore #{updated.id} aggiornato: {status}.")
-
-    def __staff_delete_player(self) -> None:
-        ok, players = self.__call_api(self.__client.list_players)
-        if not ok:
-            return
-        if not players:
-            print("Nessun giocatore presente.")
-            return
-        for player in players:
-            print(f"#{player.id} | {player.name} (@{player.username})")
-        player_id = self.__read(
-            "ID giocatore da eliminare (0 per annullare)",
-            lambda raw: self.__parse_id_in_set(raw, {p.id for p in players}),
-        )
-        if player_id is None:
-            return
-        ok, _ = self.__call_api(lambda: self.__client.delete_player(player_id))
-        if ok:
-            print("Giocatore eliminato con successo.")
 
     def __staff_cancel_any_match(self) -> None:
         ok, data = self.__call_api(

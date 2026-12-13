@@ -120,10 +120,6 @@ def test_player_methods():
     toggled = client.set_player_active(EntityId(7), active=False)
     assert toggled.active is False
 
-    session_mock.request.return_value = _make_response(204)
-    client.delete_player(EntityId(7))
-    assert session_mock.request.call_args.kwargs["url"].endswith("/players/7/")
-
 
 def test_match_and_registration_methods():
     client, session_mock = _authed_client()

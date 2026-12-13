@@ -101,11 +101,9 @@ def test_staff_menu_all_operations_and_cancellations(monkeypatch, capsys):
             "4",  # list players
             "5",  # toggle player
             "7",
-            "6",  # delete player
-            "7",
-            "7",  # cancel any match
+            "6",  # cancel any match
             "3",
-            "8",  # remove any registration
+            "7",  # remove any registration
             "12",
             "0",  # exit staff menu
             "0",  # logout
@@ -123,7 +121,6 @@ def test_staff_menu_all_operations_and_cancellations(monkeypatch, capsys):
     assert "Campo #1 aggiornato: Non disponibile." in out
     assert "Campo eliminato con successo." in out
     assert "Giocatore #7 aggiornato: Disattivato." in out
-    assert "Giocatore eliminato con successo." in out
     assert "Partita eliminata dal gestore." in out
     assert "Iscrizione rimossa dal gestore." in out
     assert "Email: n/d | Ruolo: Gestore" in out
@@ -148,12 +145,9 @@ def test_staff_empty_lists_cancel_and_api_errors(monkeypatch, capsys):
     client.list_players.side_effect = [
         (),  # show players empty
         (),  # toggle player empty
-        (),  # delete player empty
-        (_player(False),),
         (_player(False),),
     ]
     client.set_player_active.side_effect = ApiError("Update failed.", status_code=400)
-    client.delete_player.side_effect = ApiError("Player has registrations.", status_code=400)
     client.list_matches.side_effect = [
         (),  # cancel any match empty
         (),  # remove any registration empty
@@ -179,20 +173,17 @@ def test_staff_empty_lists_cancel_and_api_errors(monkeypatch, capsys):
             "3",  # delete pitch empty
             "4",  # list players empty
             "5",  # toggle player empty
-            "6",  # delete player empty
-            "7",  # cancel match empty
-            "8",  # remove reg empty
+            "6",  # cancel match empty
+            "7",  # remove reg empty
             "2",  # toggle pitch error
             "1",
             "3",  # delete pitch error
             "1",
             "5",  # toggle player error
             "7",
-            "6",  # delete player error
-            "7",
-            "7",  # cancel match error
+            "6",  # cancel match error
             "3",
-            "8",  # remove reg error
+            "7",  # remove reg error
             "12",
             "0",  # exit staff menu
             "0",  # logout
@@ -209,7 +200,6 @@ def test_staff_empty_lists_cancel_and_api_errors(monkeypatch, capsys):
     assert "Errore: Cannot update pitch." in out
     assert "Errore: Pitch has matches." in out
     assert "Errore: Update failed." in out
-    assert "Errore: Player has registrations." in out
     assert "Errore: Cancel failed." in out
     assert "Errore: Remove failed." in out
 
@@ -229,10 +219,8 @@ def test_staff_cancellations_and_list_fetch_errors(monkeypatch, capsys):
     ]
     client.list_players.side_effect = [
         (_player(True),),  # toggle cancel with 0
-        (_player(True),),  # delete cancel with 0
         ApiError("Players fetch error.", status_code=500),  # show players error
         ApiError("Players fetch error.", status_code=500),  # toggle player error
-        ApiError("Players fetch error.", status_code=500),  # delete player error
     ]
     client.list_matches.side_effect = [
         (_match(),),  # cancel match with 0
@@ -259,19 +247,16 @@ def test_staff_cancellations_and_list_fetch_errors(monkeypatch, capsys):
             "0",
             "5",  # toggle player cancel 0
             "0",
-            "6",  # delete player cancel 0
+            "6",  # cancel match cancel 0
             "0",
-            "7",  # cancel match cancel 0
-            "0",
-            "8",  # remove reg cancel 0
+            "7",  # remove reg cancel 0
             "0",
             "2",  # toggle pitch fetch error
             "3",  # delete pitch fetch error
             "4",  # show players fetch error
             "5",  # toggle player fetch error
-            "6",  # delete player fetch error
-            "7",  # cancel match fetch error
-            "8",  # remove reg 401 -> clears self.__user
+            "6",  # cancel match fetch error
+            "7",  # remove reg 401 -> clears self.__user
             "0",  # exit staff menu
             "8",  # verify guard blocks re-entering staff menu after 401
             "0",  # logout

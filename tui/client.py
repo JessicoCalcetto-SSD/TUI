@@ -242,9 +242,6 @@ class ApiClient:
         )
         return self._parse(PlayerProfile.from_api, data)
 
-    def delete_player(self, player_id: EntityId) -> None:
-        self._request("DELETE", f"/players/{int(player_id)}/", auth=True)
-
     def list_matches(self) -> tuple[Match, ...]:
         data = self._request("GET", "/matches/", auth=True)
         return self._parse_list(Match.from_api, data)
